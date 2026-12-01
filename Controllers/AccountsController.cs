@@ -60,18 +60,11 @@ public class AccountsController : Controller
             return View("Login", model);
         }
 
-        // Lockout on 5 failed attempts as specified in brief
         var result = await _signInManager.PasswordSignInAsync(
             user.UserName!,
             model.Password,
             model.RememberMe,
-            lockoutOnFailure: true);
-
-        if (result.IsLockedOut)
-        {
-            ModelState.AddModelError(string.Empty, "Account locked out after 5 consecutive failed attempts. Please wait 5 minutes and try again.");
-            return View("Login", model);
-        }
+            lockoutOnFailure: false);
 
         if (result.Succeeded)
         {

@@ -52,7 +52,7 @@ public class ShareService : IShareService
         return (true, "The review has been shared. The customer can now open it from Shared with Me.");
     }
 
-    public async Task<bool> StopSharingAsync(int shareId, string employeeId)
+    public async Task<bool> StopSharingAsync(int shareId)
     {
         var share = await _db.ReviewShares.FindAsync(shareId);
         if (share == null || share.RevokedAt != null)
@@ -124,8 +124,7 @@ public class ShareService : IShareService
             SharedByName = !string.IsNullOrWhiteSpace(s.SharedBy.FullName) ? s.SharedBy.FullName : "ANDtr Risk Team",
             SharedAt = s.SharedAt,
             NoticeCount = s.Review.ReviewNotices.Count,
-            CustomerCommentCount = s.Review.Comments.Count(c => c.AuthorId == customerId),
-            Status = (DateTime.UtcNow - s.SharedAt).TotalDays < 3 ? "New" : "Viewed"
+            CustomerCommentCount = s.Review.Comments.Count(c => c.AuthorId == customerId)
         }).ToList();
     }
 
@@ -133,11 +132,5 @@ public class ShareService : IShareService
     {
         return await _db.ReviewShares
             .AnyAsync(s => s.CustomerId == customerId && s.ReviewId == reviewId && s.RevokedAt == null);
-    }
-
-    public async Task<int> GetCustomerSharedCountAsync(string customerId)
-    {
-        return await _db.ReviewShares
-            .CountAsync(s => s.CustomerId == customerId && s.RevokedAt == null);
     }
 }

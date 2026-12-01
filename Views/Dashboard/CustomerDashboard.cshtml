@@ -23,7 +23,7 @@
     </div>
 </div>
 
-<div class="stats three">
+<div class="stats" style="grid-template-columns: repeat(2, 1fr);">
     <div class="stat">
         <div class="sq">
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -33,16 +33,6 @@
         </div>
         <b>@Model.SharedReviewsCount</b>
         <span>Reviews shared with you</span>
-    </div>
-    <div class="stat">
-        <div class="sq">
-            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/>
-                <path d="M12 7v5l3 2"/>
-            </svg>
-        </div>
-        <b>@Model.NewSinceLastVisitCount</b>
-        <span>New since your last visit</span>
     </div>
     <div class="stat">
         <div class="sq">
@@ -75,7 +65,6 @@
                         <th>Review title</th>
                         <th>Date shared</th>
                         <th>Notices</th>
-                        <th>Status</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -86,16 +75,6 @@
                             <td><b>@rev.ReviewTitle</b></td>
                             <td>@rev.SharedAt.ToString("d MMM yyyy")</td>
                             <td>@rev.NoticeCount</td>
-                            <td>
-                                @if (rev.Status == "New")
-                                {
-                                    <span class="badge b-brand">New</span>
-                                }
-                                else
-                                {
-                                    <span class="badge b-grey">Viewed</span>
-                                }
-                            </td>
                             <td>
                                 <a class="btn btn-primary btn-sm" href="/SharedReviews/Details/@rev.ReviewId">Open</a>
                             </td>

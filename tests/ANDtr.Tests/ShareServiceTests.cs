@@ -109,7 +109,7 @@ public class ShareServiceTests
         Assert.True(await service.CanCustomerAccessReviewAsync(cust1Id, reviewId));
 
         // 2. Stop sharing
-        var stopped = await service.StopSharingAsync(shareId, empId);
+        var stopped = await service.StopSharingAsync(shareId);
         Assert.True(stopped);
 
         // 3. Verify access revoked

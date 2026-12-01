@@ -86,8 +86,7 @@ public class SharingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StopSharing(int shareId, int? reviewId = null)
     {
-        var employeeId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        var stopped = await _shareService.StopSharingAsync(shareId, employeeId);
+        var stopped = await _shareService.StopSharingAsync(shareId);
 
         if (stopped)
         {

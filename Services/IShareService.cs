@@ -11,7 +11,6 @@ public class SharedReviewItemDto
     public DateTime SharedAt { get; set; }
     public int NoticeCount { get; set; }
     public int CustomerCommentCount { get; set; }
-    public string Status { get; set; } = "New";
 }
 
 public class ActiveShareItemDto
@@ -29,9 +28,8 @@ public class ActiveShareItemDto
 public interface IShareService
 {
     Task<(bool Success, string Message)> ShareReviewAsync(int reviewId, string customerId, string sharedById, string? message = null);
-    Task<bool> StopSharingAsync(int shareId, string employeeId);
+    Task<bool> StopSharingAsync(int shareId);
     Task<List<ActiveShareItemDto>> GetActiveSharesAsync(int? reviewId = null);
     Task<List<SharedReviewItemDto>> GetSharedReviewsForCustomerAsync(string customerId, string? search = null);
     Task<bool> CanCustomerAccessReviewAsync(string customerId, int reviewId);
-    Task<int> GetCustomerSharedCountAsync(string customerId);
 }

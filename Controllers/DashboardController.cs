@@ -53,58 +53,13 @@ public class DashboardController : Controller
             .Distinct()
             .CountAsync();
 
-        // Dynamic recent activities fetched directly from database
-        var recentActivities = new List<RecentActivityItem>();
-
-        var latestReview = await _db.RiskReviews.OrderByDescending(r => r.UpdatedAt).FirstOrDefaultAsync();
-        if (latestReview != null)
-        {
-            recentActivities.Add(new RecentActivityItem
-            {
-                Title = $"Risk review \"{latestReview.Title}\" updated",
-                TimeAgo = "Recent",
-                IconType = "review"
-            });
-        }
-
-        var latestComment = await _db.Comments.Include(c => c.Author).Include(c => c.Review).OrderByDescending(c => c.CreatedAt).FirstOrDefaultAsync();
-        if (latestComment != null)
-        {
-            recentActivities.Add(new RecentActivityItem
-            {
-                Title = $"{latestComment.Author?.FullName ?? "User"} commented on \"{latestComment.Review?.Title ?? "Risk Review"}\"",
-                TimeAgo = "Recent",
-                IconType = "comment"
-            });
-        }
-
-        var latestShare = await _db.ReviewShares.Include(s => s.Customer).Include(s => s.Review).OrderByDescending(s => s.SharedAt).FirstOrDefaultAsync();
-        if (latestShare != null)
-        {
-            var targetOrg = !string.IsNullOrEmpty(latestShare.Customer?.CompanyName) ? latestShare.Customer.CompanyName : (latestShare.Customer?.FullName ?? "Customer");
-            recentActivities.Add(new RecentActivityItem
-            {
-                Title = $"Shared \"{latestShare.Review?.Title ?? "Review"}\" with {targetOrg}",
-                TimeAgo = "Recent",
-                IconType = "share"
-            });
-        }
-
-        recentActivities.Add(new RecentActivityItem
-        {
-            Title = $"{totalNotices} FDA recall notices loaded",
-            TimeAgo = "Dataset",
-            IconType = "import"
-        });
-
         var model = new EmployeeDashboardViewModel
         {
             EmployeeName = user?.FullName ?? "Employee",
             TotalNotices = totalNotices,
             Class1Count = class1Count,
             MyReviewsCount = myReviewsCount,
-            SharedReviewsCount = sharedReviewsCount,
-            RecentActivities = recentActivities
+            SharedReviewsCount = sharedReviewsCount
         };
 
         return View("EmployeeDashboard", model);
@@ -119,14 +74,12 @@ public class DashboardController : Controller
 
         var sharedReviews = await _shareService.GetSharedReviewsForCustomerAsync(userId);
         var commentCount = await _db.Comments.CountAsync(c => c.AuthorId == userId);
-        var newCount = sharedReviews.Count(r => r.Status == "New");
 
         var model = new CustomerDashboardViewModel
         {
             CustomerName = user?.FullName ?? "Customer",
             CompanyName = user?.CompanyName ?? "Partner Hospital",
             SharedReviewsCount = sharedReviews.Count,
-            NewSinceLastVisitCount = newCount,
             CustomerCommentsCount = commentCount,
             SharedReviews = sharedReviews
         };
