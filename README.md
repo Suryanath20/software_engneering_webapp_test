@@ -29,8 +29,8 @@ The database seeds automatically with all 616 recall notices and test accounts o
 
 | Role | Email | Password | Landing Page |
 | :--- | :--- | :--- | :--- |
-| **Employee** | `employee@andtr.co.uk` | `Password123!` | Employee Dashboard (`/Dashboard/Employee`) |
-| **Customer** | `customer@nhs.uk` | `Password123!` | Customer Portal (`/Dashboard/Customer`) |
+| **Employee** | `employee@andtr.test` | `Employee#123` | Employee Dashboard (`/Dashboard`) |
+| **Customer** | `customer@andtr.test` | `Customer#123` | Customer Portal (`/SharedReviews`) |
 
 ---
 
@@ -58,8 +58,7 @@ ANDtr/
 │   ├── Reports/
 │   └── Shared/        # Layouts (_Layout, _EmployeeLayout, _CustomerLayout)
 ├── Services/          # Business logic and database operations
-├── data/              # Initial seed files (FDAdataset.xlsx)
-├── docs/              # 15 User Stories specification
+├── data/              # AppDbContext, seeders, migrations & FDAdataset.xlsx
 ├── wwwroot/           # Static files (CSS, JS, images)
 └── Program.cs         # App configuration and dependency injection
 ```
@@ -87,9 +86,3 @@ Run the xUnit test suite (21 unit tests covering all 15 user stories):
 ```bash
 dotnet test tests/ANDtr.Tests/ANDtr.Tests.csproj
 ```
-
----
-
-## 6. Coursework Reference
-The specification of all 15 User Stories with acceptance criteria is located in:
-* `docs/TEAM_USER_STORIES_15.md`

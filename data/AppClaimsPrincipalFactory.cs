@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using ANDtr.Web.Models;
 
-namespace ANDtr.Web.Common;
+namespace ANDtr.Web.Data;
 
 public class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>
 {
