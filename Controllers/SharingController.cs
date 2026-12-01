@@ -15,18 +15,15 @@ public class SharingController : Controller
     private readonly AppDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IShareService _shareService;
-    private readonly IReviewService _reviewService;
 
     public SharingController(
         AppDbContext db,
         UserManager<ApplicationUser> userManager,
-        IShareService shareService,
-        IReviewService reviewService)
+        IShareService shareService)
     {
         _db = db;
         _userManager = userManager;
         _shareService = shareService;
-        _reviewService = reviewService;
     }
 
     [HttpGet]

@@ -49,7 +49,6 @@ public class UserDashboardNameTests
         var roleManager = sp.GetRequiredService<RoleManager<IdentityRole>>();
         var claimsFactory = sp.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>();
         var db = sp.GetRequiredService<AppDbContext>();
-        var reviewService = sp.GetRequiredService<IReviewService>();
         var shareService = sp.GetRequiredService<IShareService>();
 
         // 1. Ensure Roles exist
@@ -101,7 +100,7 @@ public class UserDashboardNameTests
         Assert.NotEqual("Dr. Marcus Vance", fullNameClaimB);
 
         // 6. Verify Dashboard Controller displays each user's own name
-        var controller = new DashboardController(db, userManager, reviewService, shareService);
+        var controller = new DashboardController(db, userManager, shareService);
 
         // Act for User A (Employee)
         controller.ControllerContext = new ControllerContext

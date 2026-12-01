@@ -9,16 +9,13 @@ public class AccountsController : Controller
 {
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly ILogger<AccountsController> _logger;
 
     public AccountsController(
         SignInManager<ApplicationUser> signInManager,
-        UserManager<ApplicationUser> userManager,
-        ILogger<AccountsController> logger)
+        UserManager<ApplicationUser> userManager)
     {
         _signInManager = signInManager;
         _userManager = userManager;
-        _logger = logger;
     }
 
     [HttpGet]
@@ -72,15 +69,12 @@ public class AccountsController : Controller
 
         if (result.IsLockedOut)
         {
-            _logger.LogWarning("User account {Email} locked out due to failed attempts.", model.Email);
             ModelState.AddModelError(string.Empty, "Account locked out after 5 consecutive failed attempts. Please wait 5 minutes and try again.");
             return View("Login", model);
         }
 
         if (result.Succeeded)
         {
-            _logger.LogInformation("User {Email} logged in successfully.", model.Email);
-
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             {
                 return Redirect(model.ReturnUrl);

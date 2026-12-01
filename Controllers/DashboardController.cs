@@ -14,18 +14,15 @@ public class DashboardController : Controller
 {
     private readonly AppDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IReviewService _reviewService;
     private readonly IShareService _shareService;
 
     public DashboardController(
         AppDbContext db,
         UserManager<ApplicationUser> userManager,
-        IReviewService reviewService,
         IShareService shareService)
     {
         _db = db;
         _userManager = userManager;
-        _reviewService = reviewService;
         _shareService = shareService;
     }
 
@@ -49,8 +46,12 @@ public class DashboardController : Controller
 
         var totalNotices = await _db.RecallNotices.CountAsync();
         var class1Count = await _db.RecallNotices.CountAsync(n => n.RecallClass == "1");
-        var myReviewsCount = await _reviewService.GetEmployeeReviewCountAsync(userId);
-        var sharedReviewsCount = await _reviewService.GetSharedReviewCountAsync();
+        var myReviewsCount = await _db.RiskReviews.CountAsync(r => r.CreatedById == userId);
+        var sharedReviewsCount = await _db.ReviewShares
+            .Where(s => s.RevokedAt == null)
+            .Select(s => s.ReviewId)
+            .Distinct()
+            .CountAsync();
 
         // Dynamic recent activities fetched directly from database
         var recentActivities = new List<RecentActivityItem>();
@@ -91,8 +92,8 @@ public class DashboardController : Controller
 
         recentActivities.Add(new RecentActivityItem
         {
-            Title = $"Dataset active: {totalNotices} FDA notices indexed",
-            TimeAgo = "Verified",
+            Title = $"{totalNotices} FDA recall notices loaded",
+            TimeAgo = "Dataset",
             IconType = "import"
         });
 
