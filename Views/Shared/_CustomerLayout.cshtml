@@ -1,11 +1,12 @@
 @{
     Layout = "_Layout";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var userFullName = User.FindFirst("FullName")?.Value;
     if (string.IsNullOrWhiteSpace(userFullName))
     {
         userFullName = User.Identity?.Name ?? "Customer";
     }
-    var userRole = User.FindFirst("RoleLabel")?.Value ?? (User.IsInRole("Employee") ? "Employee" : "Customer");
+    var userRole = User.FindFirst("RoleLabel")?.Value ?? "Customer";
     var userInitial = userFullName.Length > 0 ? userFullName.Substring(0, 1).ToUpper() : "C";
     var companyName = User.FindFirst("CompanyName")?.Value ?? "Medical Partner";
 }
@@ -18,7 +19,11 @@
             <span>Device Safety<br />Platform</span>
         </div>
         <nav class="nav" aria-label="Main menu">
-            <a href="/SharedReviews" class="on">
+            <a href="/Dashboard" class="@(currentController == "Dashboard" ? "on" : "")">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="/SharedReviews" class="@(currentController == "SharedReviews" ? "on" : "")">
                 <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>
                 <span>Shared with Me</span>
             </a>

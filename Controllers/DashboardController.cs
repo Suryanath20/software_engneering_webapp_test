@@ -9,6 +9,9 @@ using ANDtr.Web.Services;
 
 namespace ANDtr.Web.Features.Dashboard;
 
+/// <summary>
+/// US-02: Shows a different dashboard for employees and customers.
+/// </summary>
 [Authorize]
 public class DashboardController : Controller
 {
@@ -26,6 +29,9 @@ public class DashboardController : Controller
         _shareService = shareService;
     }
 
+    /// <summary>
+    /// Sends the user to the dashboard for their role.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -34,9 +40,18 @@ public class DashboardController : Controller
             return await Customer();
         }
 
-        return await Employee();
+        if (User.IsInRole("Employee"))
+        {
+            return await Employee();
+        }
+
+        // A signed-in user with no role should not see either dashboard.
+        return RedirectToAction("AccessDenied", "Accounts");
     }
 
+    /// <summary>
+    /// Employee dashboard: dataset totals, the employee's reviews and how many reviews are shared.
+    /// </summary>
     [HttpGet]
     [Authorize(Roles = "Employee")]
     public async Task<IActionResult> Employee()
@@ -65,6 +80,9 @@ public class DashboardController : Controller
         return View("EmployeeDashboard", model);
     }
 
+    /// <summary>
+    /// Customer dashboard: only the reviews currently shared with this customer.
+    /// </summary>
     [HttpGet]
     [Authorize(Roles = "Customer")]
     public async Task<IActionResult> Customer()

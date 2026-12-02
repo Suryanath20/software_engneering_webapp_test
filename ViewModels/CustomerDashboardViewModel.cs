@@ -2,6 +2,9 @@ using ANDtr.Web.Services;
 
 namespace ANDtr.Web.Features.Dashboard;
 
+/// <summary>
+/// Figures and shared reviews shown on the customer dashboard.
+/// </summary>
 public class CustomerDashboardViewModel
 {
     public string CustomerName { get; set; } = string.Empty;
