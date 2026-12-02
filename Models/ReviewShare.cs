@@ -1,5 +1,8 @@
 namespace ANDtr.Web.Models;
 
+/// <summary>
+/// Gives one customer access to one risk review. RevokedAt is set when sharing stops.
+/// </summary>
 public class ReviewShare
 {
     public int Id { get; set; }

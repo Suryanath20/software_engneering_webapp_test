@@ -30,7 +30,9 @@ The database seeds automatically with all 616 recall notices and test accounts o
 | Role | Email | Password | Landing Page |
 | :--- | :--- | :--- | :--- |
 | **Employee** | `employee@andtr.test` | `Employee#123` | Employee Dashboard (`/Dashboard`) |
-| **Customer** | `customer@andtr.test` | `Customer#123` | Customer Portal (`/SharedReviews`) |
+| **Customer** | `customer@andtr.test` | `Customer#123` | Customer Dashboard (`/Dashboard`) |
+
+After 5 wrong passwords an account is locked for 5 minutes. Deactivated accounts cannot sign in.
 
 ---
 
@@ -71,7 +73,7 @@ Each team member is responsible for 3 user stories, along with their matching co
 
 | Member | User Stories | Assigned Controllers & Services | Assigned Views |
 | :--- | :--- | :--- | :--- |
-| **Suryanath Sunil** | **US-01:** Login & Lockout<br>**US-02:** Role-Based Dashboards<br>**US-03:** Share Reviews with Customers | `AccountsController.cs`<br>`DashboardController.cs`<br>`SharingController.cs`<br>`ShareService.cs` | `Views/Accounts/`<br>`Views/Dashboard/`<br>`Views/Sharing/` |
+| **Suryanath Sunil** | **US-01:** Login & Lockout<br>**US-02:** Role-Based Dashboards<br>**US-03:** Share Reviews with Customers | `AccountsController.cs`<br>`DashboardController.cs`<br>`SharingController.cs`<br>`ShareService.cs`<br>`AppClaimsPrincipalFactory.cs` | `Views/Accounts/`<br>`Views/Dashboard/`<br>`Views/Sharing/`<br>`_EmployeeLayout`, `_CustomerLayout` |
 | **Azlan Ahmed** | **US-04:** Import FDA Excel File (616 notices)<br>**US-05:** Search Notices by Keyword<br>**US-06:** Synonym Search & Highlighting | `ImportController.cs`<br>`SearchController.cs`<br>`ImportService.cs`<br>`NoticeSearchService.cs` | `Views/Import/`<br>`Views/Search/` |
 | **Hassan Naveed** | **US-07:** Filter by Class, Firm & Date<br>**US-08:** Paged Results & Notice Selection Basket<br>**US-09:** Create & Edit Risk Reviews | `FiltersController.cs`<br>`ReviewsController.cs`<br>`ReviewService.cs` | `Views/Filters/`<br>`Views/Reviews/` |
 | **Sanjida Afrin** | **US-10:** Clinical Findings Editor<br>**US-11:** Customer Portal Shared Reviews<br>**US-12:** Comments on Reviews | `FindingsController.cs`<br>`SharedReviewsController.cs`<br>`CommentService.cs` | `Views/Findings/`<br>`Views/SharedReviews/` |

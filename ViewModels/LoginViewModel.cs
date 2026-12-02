@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ANDtr.Web.Features.Accounts;
 
+/// <summary>
+/// Login form fields and their validation rules.
+/// </summary>
 public class LoginViewModel
 {
     [Required(ErrorMessage = "Email address is required.")]

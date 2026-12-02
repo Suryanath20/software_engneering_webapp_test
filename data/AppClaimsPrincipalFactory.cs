@@ -5,6 +5,10 @@ using ANDtr.Web.Models;
 
 namespace ANDtr.Web.Data;
 
+/// <summary>
+/// Adds the user's full name, company and role to the login cookie,
+/// so the layouts can show "Welcome, name" without a database call.
+/// </summary>
 public class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>
 {
     public AppClaimsPrincipalFactory(
@@ -20,7 +24,7 @@ public class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<ApplicationU
         var identity = await base.GenerateClaimsAsync(user);
 
         identity.AddClaim(new Claim("FullName", string.IsNullOrWhiteSpace(user.FullName) ? (user.UserName ?? "User") : user.FullName));
-        
+
         if (!string.IsNullOrEmpty(user.CompanyName))
         {
             identity.AddClaim(new Claim("CompanyName", user.CompanyName));
