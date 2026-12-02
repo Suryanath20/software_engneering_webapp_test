@@ -9,6 +9,9 @@ using ANDtr.Web.Services;
 
 namespace ANDtr.Web.Features.Sharing;
 
+/// <summary>
+/// US-03: Lets employees share a risk review with a customer and stop sharing it.
+/// </summary>
 [Authorize(Roles = "Employee")]
 public class SharingController : Controller
 {
@@ -26,6 +29,9 @@ public class SharingController : Controller
         _shareService = shareService;
     }
 
+    /// <summary>
+    /// Shows the sharing form, the selected review and who it is shared with.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Index(int? reviewId = null)
     {
@@ -35,28 +41,34 @@ public class SharingController : Controller
             .OrderByDescending(r => r.UpdatedAt)
             .ToListAsync();
 
+        // Only active customer accounts can be picked.
         var customers = (await _userManager.GetUsersInRoleAsync("Customer"))
             .Where(c => c.IsActive)
             .OrderBy(c => c.FullName)
             .ToList();
 
-        var activeReviewId = reviewId ?? reviews.FirstOrDefault()?.Id;
-        var selectedReview = reviews.FirstOrDefault(r => r.Id == activeReviewId);
-
-        var currentShares = await _shareService.GetActiveSharesAsync(activeReviewId);
+        // Default to the most recently updated review.
+        var selectedReview = reviews.FirstOrDefault(r => r.Id == reviewId) ?? reviews.FirstOrDefault();
 
         var model = new ShareViewModel
         {
-            SelectedReviewId = activeReviewId,
+            SelectedReviewId = selectedReview?.Id,
             AvailableReviews = reviews,
             AvailableCustomers = customers,
-            SelectedReview = selectedReview,
-            CurrentShares = currentShares
+            SelectedReview = selectedReview
         };
+
+        if (selectedReview != null)
+        {
+            model.CurrentShares = await _shareService.GetSharesForReviewAsync(selectedReview.Id);
+        }
 
         return View("Sharing", model);
     }
 
+    /// <summary>
+    /// Shares the chosen review with the chosen customer.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Share(int reviewId, string customerId, string? message)
@@ -82,6 +94,9 @@ public class SharingController : Controller
         return RedirectToAction(nameof(Index), new { reviewId });
     }
 
+    /// <summary>
+    /// Stops sharing a review. The customer loses access straight away.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StopSharing(int shareId, int? reviewId = null)
@@ -94,7 +109,7 @@ public class SharingController : Controller
         }
         else
         {
-            TempData["Error"] = "Could not revoke sharing or sharing already revoked.";
+            TempData["Error"] = "Could not stop sharing. It may already have been stopped.";
         }
 
         return RedirectToAction(nameof(Index), new { reviewId });

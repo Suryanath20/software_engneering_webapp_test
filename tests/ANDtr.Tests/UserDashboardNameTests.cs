@@ -13,6 +13,9 @@ using Xunit;
 
 namespace ANDtr.Tests;
 
+/// <summary>
+/// US-01 / US-02 tests: login claims and each user seeing their own dashboard.
+/// </summary>
 public class UserDashboardNameTests
 {
     private static IServiceProvider CreateServices(string dbName)
@@ -126,7 +129,7 @@ public class UserDashboardNameTests
     }
 
     [Fact]
-    public async Task AddUser_ValidatesDuplicateEmail_AndEnforcesMustChangePassword()
+    public async Task AddUser_RejectsDuplicateEmail()
     {
         var sp = CreateServices("UserDashboard_AddUserValidation_Db");
         var customerService = sp.GetRequiredService<ICustomerService>();

@@ -4,6 +4,10 @@ using ANDtr.Web.Models;
 
 namespace ANDtr.Web.Services;
 
+/// <summary>
+/// US-03: Shares risk reviews with customers. A share is never deleted:
+/// stopping it sets RevokedAt, so there is a record of who had access and when.
+/// </summary>
 public class ShareService : IShareService
 {
     private readonly AppDbContext _db;
@@ -13,6 +17,9 @@ public class ShareService : IShareService
         _db = db;
     }
 
+    /// <summary>
+    /// Shares a review with an active customer, unless it is already shared with them.
+    /// </summary>
     public async Task<(bool Success, string Message)> ShareReviewAsync(int reviewId, string customerId, string sharedById, string? message = null)
     {
         var review = await _db.RiskReviews.FindAsync(reviewId);
@@ -27,31 +34,47 @@ public class ShareService : IShareService
             return (false, "Customer not found or inactive.");
         }
 
-        // Check if an active share already exists
-        var existingShare = await _db.ReviewShares
-            .FirstOrDefaultAsync(s => s.ReviewId == reviewId && s.CustomerId == customerId && s.RevokedAt == null);
-
-        if (existingShare != null)
+        // Reviews can only be shared with customer accounts, not employees.
+        var isCustomer = await (from userRole in _db.UserRoles
+                                join role in _db.Roles on userRole.RoleId equals role.Id
+                                where userRole.UserId == customerId && role.Name == "Customer"
+                                select userRole).AnyAsync();
+        if (!isCustomer)
         {
-            return (false, "This review is already actively shared with this customer.");
+            return (false, "Reviews can only be shared with customer accounts.");
         }
 
-        var share = new ReviewShare
+        var alreadyShared = await _db.ReviewShares
+            .AnyAsync(s => s.ReviewId == reviewId && s.CustomerId == customerId && s.RevokedAt == null);
+        if (alreadyShared)
+        {
+            return (false, "This review is already shared with this customer.");
+        }
+
+        _db.ReviewShares.Add(new ReviewShare
         {
             ReviewId = reviewId,
             CustomerId = customerId,
             SharedById = sharedById,
             SharedAt = DateTime.UtcNow,
-            Message = string.IsNullOrWhiteSpace(message) ? null : message.Trim(),
-            RevokedAt = null
-        };
+            Message = string.IsNullOrWhiteSpace(message) ? null : message.Trim()
+        });
 
-        _db.ReviewShares.Add(share);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return (false, "The review could not be shared. Please try again.");
+        }
 
         return (true, "The review has been shared. The customer can now open it from Shared with Me.");
     }
 
+    /// <summary>
+    /// Stops an active share. Returns false if the share does not exist or was already stopped.
+    /// </summary>
     public async Task<bool> StopSharingAsync(int shareId)
     {
         var share = await _db.ReviewShares.FindAsync(shareId);
@@ -61,26 +84,29 @@ public class ShareService : IShareService
         }
 
         share.RevokedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return false;
+        }
+
         return true;
     }
 
-    public async Task<List<ActiveShareItemDto>> GetActiveSharesAsync(int? reviewId = null)
+    /// <summary>
+    /// Lists every share of a review, active and stopped, newest first.
+    /// </summary>
+    public async Task<List<ShareItemDto>> GetSharesForReviewAsync(int reviewId)
     {
-        var query = _db.ReviewShares
-            .Include(s => s.Review)
-            .Include(s => s.Customer)
+        return await _db.ReviewShares
             .AsNoTracking()
-            .AsQueryable();
-
-        if (reviewId.HasValue)
-        {
-            query = query.Where(s => s.ReviewId == reviewId.Value);
-        }
-
-        return await query
+            .Where(s => s.ReviewId == reviewId)
             .OrderByDescending(s => s.SharedAt)
-            .Select(s => new ActiveShareItemDto
+            .Select(s => new ShareItemDto
             {
                 ShareId = s.Id,
                 ReviewId = s.ReviewId,
@@ -94,40 +120,40 @@ public class ShareService : IShareService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Lists the reviews currently shared with a customer, optionally filtered by title or summary.
+    /// </summary>
     public async Task<List<SharedReviewItemDto>> GetSharedReviewsForCustomerAsync(string customerId, string? search = null)
     {
         var query = _db.ReviewShares
-            .Include(s => s.Review)
-                .ThenInclude(r => r.ReviewNotices)
-            .Include(s => s.Review)
-                .ThenInclude(r => r.Comments)
-            .Include(s => s.SharedBy)
-            .Where(s => s.CustomerId == customerId && s.RevokedAt == null)
             .AsNoTracking()
-            .AsQueryable();
+            .Where(s => s.CustomerId == customerId && s.RevokedAt == null);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var s = search.Trim();
-            query = query.Where(sh => sh.Review.Title.Contains(s) || (sh.Review.Summary != null && sh.Review.Summary.Contains(s)));
+            var term = search.Trim();
+            query = query.Where(s => s.Review.Title.Contains(term) || (s.Review.Summary != null && s.Review.Summary.Contains(term)));
         }
 
-        var shares = await query
+        return await query
             .OrderByDescending(s => s.SharedAt)
+            .Select(s => new SharedReviewItemDto
+            {
+                ShareId = s.Id,
+                ReviewId = s.ReviewId,
+                ReviewTitle = s.Review.Title,
+                SharedByName = s.SharedBy.FullName != "" ? s.SharedBy.FullName : "ANDtr Risk Team",
+                Message = s.Message,
+                SharedAt = s.SharedAt,
+                NoticeCount = s.Review.ReviewNotices.Count,
+                CustomerCommentCount = s.Review.Comments.Count(c => c.AuthorId == customerId)
+            })
             .ToListAsync();
-
-        return shares.Select(s => new SharedReviewItemDto
-        {
-            ShareId = s.Id,
-            ReviewId = s.ReviewId,
-            ReviewTitle = s.Review.Title,
-            SharedByName = !string.IsNullOrWhiteSpace(s.SharedBy.FullName) ? s.SharedBy.FullName : "ANDtr Risk Team",
-            SharedAt = s.SharedAt,
-            NoticeCount = s.Review.ReviewNotices.Count,
-            CustomerCommentCount = s.Review.Comments.Count(c => c.AuthorId == customerId)
-        }).ToList();
     }
 
+    /// <summary>
+    /// Server-side check used by every customer page: true only if the review is actively shared with this customer.
+    /// </summary>
     public async Task<bool> CanCustomerAccessReviewAsync(string customerId, int reviewId)
     {
         return await _db.ReviewShares
