@@ -14,14 +14,21 @@
         <h1>Access Denied</h1>
         <p class="muted">
             Your account does not have permission to open this page.<br />
-            Customers can only access reviews specifically shared with their organization.
+            Customers can only open reviews that ANDtr has shared with them.
         </p>
 
         <div class="actions c" style="margin-top: 24px; margin-bottom: 20px;">
-            <a class="btn btn-primary" href="/SharedReviews">Go to Shared with Me</a>
-            <form asp-controller="Accounts" asp-action="Logout" method="post" class="d-inline">
-                <button type="submit" class="btn btn-outline">Sign Out</button>
-            </form>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-primary" href="/Dashboard">Back to my dashboard</a>
+                <form asp-controller="Accounts" asp-action="Logout" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline">Sign Out</button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-primary" href="/Accounts/Login">Sign in</a>
+            }
         </div>
 
         <p class="xs muted">Error 403. If you believe this is a mistake, please contact your ANDtr administrator.</p>

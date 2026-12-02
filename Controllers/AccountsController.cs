@@ -5,6 +5,9 @@ using ANDtr.Web.Models;
 
 namespace ANDtr.Web.Features.Accounts;
 
+/// <summary>
+/// US-01: Handles sign in, sign out and the Access Denied page.
+/// </summary>
 public class AccountsController : Controller
 {
     private readonly SignInManager<ApplicationUser> _signInManager;
@@ -18,16 +21,15 @@ public class AccountsController : Controller
         _userManager = userManager;
     }
 
+    /// <summary>
+    /// Shows the login form. Users who are already signed in go straight to their dashboard.
+    /// </summary>
     [HttpGet]
     [AllowAnonymous]
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            if (User.IsInRole("Customer"))
-            {
-                return RedirectToAction("Index", "SharedReviews");
-            }
             return RedirectToAction("Index", "Dashboard");
         }
 
@@ -35,6 +37,10 @@ public class AccountsController : Controller
         return View("Login", model);
     }
 
+    /// <summary>
+    /// Checks the email and password, locks the account after repeated failures,
+    /// blocks deactivated accounts and then signs the user in.
+    /// </summary>
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
@@ -54,37 +60,42 @@ public class AccountsController : Controller
             return View("Login", model);
         }
 
+        // Check the password first. Failed attempts count towards the lockout limit.
+        var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
+
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Too many failed attempts. Your account is locked for a few minutes.");
+            return View("Login", model);
+        }
+
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, "Invalid email address or password.");
+            return View("Login", model);
+        }
+
+        // Only reveal the account status once the password is correct.
         if (!user.IsActive)
         {
             ModelState.AddModelError(string.Empty, "This account has been deactivated. Please contact your administrator.");
             return View("Login", model);
         }
 
-        var result = await _signInManager.PasswordSignInAsync(
-            user.UserName!,
-            model.Password,
-            model.RememberMe,
-            lockoutOnFailure: false);
+        await _signInManager.SignInAsync(user, model.RememberMe);
 
-        if (result.Succeeded)
+        if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
         {
-            if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
-            {
-                return Redirect(model.ReturnUrl);
-            }
-
-            if (await _userManager.IsInRoleAsync(user, "Customer"))
-            {
-                return RedirectToAction("Index", "SharedReviews");
-            }
-
-            return RedirectToAction("Index", "Dashboard");
+            return Redirect(model.ReturnUrl);
         }
 
-        ModelState.AddModelError(string.Empty, "Invalid email address or password.");
-        return View("Login", model);
+        // DashboardController sends each role to its own dashboard.
+        return RedirectToAction("Index", "Dashboard");
     }
 
+    /// <summary>
+    /// Signs the user out and returns to the login page.
+    /// </summary>
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
@@ -94,6 +105,9 @@ public class AccountsController : Controller
         return RedirectToAction(nameof(Login));
     }
 
+    /// <summary>
+    /// Shown when a user opens a page their role is not allowed to see.
+    /// </summary>
     [HttpGet]
     [AllowAnonymous]
     public IActionResult AccessDenied()
